@@ -1,0 +1,241 @@
+-- AUTO AURA FARM MEME | FIX IMAGE
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+--------------------------------------------------
+-- CONFIG
+--------------------------------------------------
+
+local TP_DELAY = 0.1
+local IMAGE_DELAY = 2 -- tempo pra trocar imagem (segundos)
+
+--------------------------------------------------
+-- MEMES
+--------------------------------------------------
+
+local MemeImages = {
+	"rbxassetid://12401374329", -- Troll
+	"rbxassetid://12890162428", -- Chad
+	"rbxassetid://12237823379", -- Doge
+	"rbxassetid://12519794461", -- Meme
+}
+
+--------------------------------------------------
+-- VARIÁVEIS
+--------------------------------------------------
+
+local farming = false
+local guiVisible = true
+local farmThread
+local walkConn
+
+local imgIndex = 1
+local lastChange = 0
+
+--------------------------------------------------
+-- PEGAR PART
+--------------------------------------------------
+
+local function getFarmPart()
+	local ok, part = pcall(function()
+		return workspace
+			.lobbyCage
+			.obby
+			.landawnObby
+			.winpad
+	end)
+
+	if ok then return part end
+	return nil
+end
+
+--------------------------------------------------
+-- GUI
+--------------------------------------------------
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0,350,0,340)
+Main.Position = UDim2.new(0.5,-175,0.5,-170)
+Main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0,25)
+
+--------------------------------------------------
+-- IMAGEM
+--------------------------------------------------
+
+local Img = Instance.new("ImageLabel", Main)
+Img.Size = UDim2.new(0,310,0,190)
+Img.Position = UDim2.new(0.5,-155,0,15)
+Img.BackgroundTransparency = 1
+Img.Image = MemeImages[1]
+
+Instance.new("UICorner", Img).CornerRadius = UDim.new(0,20)
+
+--------------------------------------------------
+-- TÍTULO
+--------------------------------------------------
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1,0,0,35)
+Title.Position = UDim2.new(0,0,0,210)
+Title.BackgroundTransparency = 1
+Title.Text = "💀 AUTO AURA FARM 💀"
+Title.TextColor3 = Color3.fromRGB(0,255,150)
+Title.Font = Enum.Font.GothamBlack
+Title.TextScaled = true
+
+--------------------------------------------------
+-- BOTÃO
+--------------------------------------------------
+
+local Button = Instance.new("TextButton", Main)
+Button.Size = UDim2.new(0,260,0,55)
+Button.Position = UDim2.new(0.5,-130,1,-70)
+Button.BackgroundColor3 = Color3.fromRGB(255,70,70)
+Button.BorderSizePixel = 0
+
+Button.Text = "🔥 ATIVAR FARM 🔥"
+Button.TextColor3 = Color3.fromRGB(255,255,255)
+Button.Font = Enum.Font.GothamBold
+Button.TextScaled = true
+
+Instance.new("UICorner", Button).CornerRadius = UDim.new(0,18)
+
+--------------------------------------------------
+-- AUTO WALK
+--------------------------------------------------
+
+local function startWalk()
+
+	if walkConn then return end
+
+	walkConn = RunService.RenderStepped:Connect(function()
+
+		if not farming then return end
+
+		local char = player.Character
+		local hum = char and char:FindFirstChild("Humanoid")
+
+		if hum then
+			hum:Move(Vector3.new(0,0,-1), true)
+		end
+
+	end)
+end
+
+
+local function stopWalk()
+
+	if walkConn then
+		walkConn:Disconnect()
+		walkConn = nil
+	end
+
+end
+
+--------------------------------------------------
+-- FARM
+--------------------------------------------------
+
+local function startFarm()
+
+	if farmThread then return end
+
+	startWalk()
+
+	farmThread = task.spawn(function()
+
+		while farming do
+
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local part = getFarmPart()
+
+			if hrp and part then
+				hrp.CFrame = part.CFrame + Vector3.new(0,2,0)
+			end
+
+			-- trocar imagem sem piscar
+			if tick() - lastChange >= IMAGE_DELAY then
+
+				lastChange = tick()
+
+				imgIndex += 1
+				if imgIndex > #MemeImages then
+					imgIndex = 1
+				end
+
+				Img.Image = MemeImages[imgIndex]
+			end
+
+			task.wait(TP_DELAY)
+
+		end
+
+	end)
+end
+
+
+local function stopFarm()
+
+	farming = false
+	stopWalk()
+	farmThread = nil
+
+end
+
+--------------------------------------------------
+-- BOTÃO
+--------------------------------------------------
+
+Button.MouseButton1Click:Connect(function()
+
+	farming = not farming
+
+	if farming then
+
+		Button.Text = "💀 DESATIVAR 💀"
+		Button.BackgroundColor3 = Color3.fromRGB(90,90,255)
+
+		startFarm()
+
+	else
+
+		Button.Text = "🔥 ATIVAR FARM 🔥"
+		Button.BackgroundColor3 = Color3.fromRGB(255,70,70)
+
+		stopFarm()
+
+	end
+
+end)
+
+--------------------------------------------------
+-- CTRL ESCONDER GUI
+--------------------------------------------------
+
+UIS.InputBegan:Connect(function(input, gp)
+
+	if gp then return end
+
+	if input.KeyCode == Enum.KeyCode.LeftControl
+	or input.KeyCode == Enum.KeyCode.RightControl then
+
+		guiVisible = not guiVisible
+		Main.Visible = guiVisible
+
+	end
+
+end)
